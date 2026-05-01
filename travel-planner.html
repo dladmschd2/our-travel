@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✈️ 우리들의 여행 기록</title>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<style>
+:root {
+  --sky-light: #EBF7FF;
+  --sky: #C8E8F8;
+  --sky-mid: #7EC8E3;
+  --sky-dark: #3A9BC8;
+  --mint-light: #F0FAF2;
+  --mint: #C8EDD4;
+  --mint-mid: #6DC98A;
+  --mint-dark: #3A9B5C;
+  --white: #FFFFFF;
+  --text: #2C4A5C;
+  --text-mid: #5A7A8C;
+  --text-light: #8AAABB;
+  --border: #C8E8F0;
+  --shadow: 0 4px 20px rgba(60,120,160,0.12);
+  --shadow-hover: 0 8px 30px rgba(60,120,160,0.22);
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+  background: linear-gradient(160deg, #EBF7FF 0%, #F0FAF2 50%, #E8F4FB 100%);
+  min-height: 100vh;
+  color: var(--text);
+}
+.page { display: none; }
+.page.active { display: block; }
+
+/* HEADER */
+.header {
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--sky-dark);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+.user-badge {
+  background: linear-gradient(135deg, var(--sky), var(--mint));
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-weight: 600;
+  color: var(--sky-dark);
+}
+.btn {
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 8px 18px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--sky-dark), var(--mint-dark));
+  color: white;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-hover); }
+.btn-secondary {
+  background: white;
+  border: 1.5px solid var(--border);
+  color: var(--text-mid);
+}
+.btn-secondary:hover { background: var(--sky-light); border-color: var(--sky-mid); }
+.btn-danger { background: #FFE8E8; color: #C0392B; border: 1.5px solid #FFBCBC; }
+.btn-danger:hover { background: #FFCECE; }
+.btn-sm { padding: 5px 12px; font-size: 0.8rem; }
+
+/* LOGIN */
+#page-login {
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #D4EFFF 0%, #D8F5E3 100%);
+  position: relative;
+  overflow: hidden;
+}
+#page-login.active { display: flex; }
+.login-bubbles { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+.login-bubbles span {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.18;
+  animation: floatUp 8s ease-in-out infinite;
+}
+@keyframes floatUp {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-28px) rotate(180deg); }
+}
+.login-card {
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: blur(20px);
+  border-radius: 24px;
+  padding: 48px 42px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 20px 60px rgba(60,120,160,0.18);
+  border: 1px solid rgba(255,255,255,0.8);
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+.login-icon { font-size: 3.2rem; display: block; margin-bottom: 14px; }
+.login-title { font-size: 1.55rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.login-subtitle { color: var(--text-light); font-size: 0.88rem; margin-bottom: 30px; }
+
+/* SETUP */
+#page-setup {
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #D4EFFF 0%, #D8F5E3 100%);
+  padding: 20px;
+}
+#page-setup.active { display: flex; }
+.setup-card {
+  background: rgba(255,255,255,0.96);
+  border-radius: 24px;
+  padding: 40px;
+  width: 100%;
+  max-width: 560px;
+  box-shadow: 0 20px 60px rgba(60,120,160,0.18);
+}
+.user-setup-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+/* FORM */
+.form-group { margin-bottom: 15px; text-align: left; }
+.form-group label {
+  display: block;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--text-mid);
+  margin-bottom: 5px;
+}
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%;
+  padding: 11px 15px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.92rem;
+  font-family: inherit;
+  color: var(--text);
+  background: white;
+  transition: border-color 0.2s;
+  outline: none;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--sky-mid);
+  box-shadow: 0 0 0 3px rgba(126,200,227,0.15);
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.error-msg {
+  background: #FFF0F0;
+  border: 1px solid #FFCECE;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  color: #C0392B;
+  font-size: 0.84rem;
+  margin-bottom: 14px;
+  display: none;
+}
+.error-msg.show { display: block; }
+
+/* MAIN / YEAR CARDS */
+.page-container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+.page-title { font-size: 1.75rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.page-subtitle { color: var(--text-mid); font-size: 0.92rem; margin-bottom: 28px; }
+.years-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+.year-card {
+  background: white;
+  border-radius: var(--radius);
+  padding: 26px 22px;
+  cursor: pointer;
+  border: 2px solid var(--border);
+  transition: all 0.25s;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.year-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--sky-dark), var(--mint-dark));
+}
+.year-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); border-color: var(--sky-mid); }
+.year-num { font-size: 2.1rem; font-weight: 700; color: var(--sky-dark); }
+.year-count { font-size: 0.83rem; color: var(--text-light); margin-top: 4px; }
+.year-trips-preview { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.trip-tag { background: var(--sky-light); color: var(--sky-dark); font-size: 0.74rem; padding: 3px 8px; border-radius: 10px; border: 1px solid var(--sky); }
+.add-card {
+  background: white;
+  border-radius: var(--radius);
+  padding: 26px 22px;
+  cursor: pointer;
+  border: 2px dashed var(--border);
+  transition: all 0.25s;
+  text-align: center;
+  color: var(--text-light);
+  font-size: 0.88rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 130px;
+}
+.add-card:hover { border-color: var(--sky-mid); background: var(--sky-light); color: var(--sky-dark); }
+.add-card .add-icon { font-size: 1.8rem; }
+
+/* TRIPS GRID */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-mid);
+  font-size: 0.88rem;
+  cursor: pointer;
+  margin-bottom: 22px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+}
+.back-btn:hover { color: var(--sky-dark); }
+.trips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; margin-top: 18px; }
+.trip-card { background: white; border-radius: var(--radius); overflow: hidden; cursor: pointer; border: 1.5px solid var(--border); transition: all 0.25s; }
+.trip-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); border-color: var(--sky-mid); }
+.trip-card-cover {
+  height: 155px;
+  background: linear-gradient(135deg, var(--sky) 0%, var(--mint) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.8rem;
+  position: relative;
+  overflow: hidden;
+}
+.trip-card-cover img { width: 100%; height: 100%; object-fit: cover; position: absolute; }
+.trip-card-body { padding: 16px; }
+.trip-card-title { font-size: 1.05rem; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.trip-card-dates { font-size: 0.8rem; color: var(--text-light); display: flex; align-items: center; gap: 4px; }
+.trip-card-members { margin-top: 10px; display: flex; gap: 4px; flex-wrap: wrap; }
+.member-chip { background: var(--mint-light); border: 1px solid var(--mint); color: var(--mint-dark); font-size: 0.73rem; padding: 2px 8px; border-radius: 10px; }
+
+/* TRIP HERO */
+.trip-hero { height: 230px; background: linear-gradient(135deg, var(--sky) 0%, var(--mint) 100%); position: relative; overflow: hidden; display: flex; align-items: flex-end; }
+.trip-hero img { position: absolute; width: 100%; height: 100%; object-fit: cover; opacity: 0.65; }
+.trip-hero-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(44,74,92,0.72) 0%, transparent 65%); }
+.trip-hero-content { position: relative; z-index: 1; padding: 22px 28px; color: white; }
+.trip-hero-title { font-size: 1.9rem; font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+.trip-hero-meta { font-size: 0.88rem; opacity: 0.9; margin-top: 4px; }
+
+/* TABS */
+.tabs-container {
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 57px;
+  z-index: 90;
+}
+.tabs { display: flex; max-width: 1100px; margin: 0 auto; padding: 0 22px; overflow-x: auto; }
+.tab {
+  padding: 15px 18px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-light);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+  font-family: inherit;
+  background: none;
+  border-top: none; border-left: none; border-right: none;
+}
+.tab:hover { color: var(--sky-dark); }
+.tab.active { color: var(--sky-dark); border-bottom-color: var(--sky-dark); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* TIMELINE */
+.timeline { position: relative; padding: 6px 0; }
+.timeline::before { content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: var(--sky); }
+.timeline-item { display: flex; gap: 18px; padding: 10px 0 10px 50px; position: relative; }
+.timeline-dot { position: absolute; left: 12px; top: 14px; width: 17px; height: 17px; border-radius: 50%; background: var(--sky-dark); border: 3px solid white; box-shadow: 0 0 0 2px var(--sky-mid); }
+.timeline-card { background: white; border-radius: var(--radius-sm); padding: 13px 16px; border: 1.5px solid var(--border); flex: 1; }
+.timeline-time { font-size: 0.76rem; color: var(--sky-dark); font-weight: 600; margin-bottom: 3px; }
+.timeline-title { font-size: 0.93rem; font-weight: 600; color: var(--text); }
+.timeline-desc { font-size: 0.83rem; color: var(--text-mid); margin-top: 4px; }
+.day-header {
+  background: linear-gradient(135deg, var(--sky-light), var(--mint-light));
+  border-radius: var(--radius-sm);
+  padding: 9px 16px;
+  font-weight: 700;
+  color: var(--sky-dark);
+  font-size: 0.88rem;
+  margin: 18px 0 8px;
+  border: 1px solid var(--border);
+}
+
+/* BUDGET */
+.budget-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.budget-card { background: white; border-radius: var(--radius-sm); padding: 17px; border: 1.5px solid var(--border); text-align: center; }
+.budget-card-label { font-size: 0.8rem; color: var(--text-light); }
+.budget-card-value { font-size: 1.35rem; font-weight: 700; color: var(--sky-dark); margin-top: 4px; }
+.budget-table { width: 100%; border-collapse: collapse; background: white; border-radius: var(--radius-sm); overflow: hidden; box-shadow: var(--shadow); }
+.budget-table th { background: var(--sky-light); padding: 11px 15px; font-size: 0.83rem; font-weight: 600; color: var(--text-mid); text-align: left; border-bottom: 1px solid var(--border); }
+.budget-table td { padding: 11px 15px; font-size: 0.88rem; border-bottom: 1px solid var(--sky-light); }
+.budget-table tr:last-child td { border-bottom: none; }
+
+/* PLACES */
+.places-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 14px; }
+.place-card { background: white; border-radius: var(--radius-sm); padding: 15px; border: 1.5px solid var(--border); transition: all 0.2s; }
+.place-card:hover { border-color: var(--sky-mid); transform: translateY(-2px); box-shadow: var(--shadow); }
+.place-icon { font-size: 1.5rem; margin-bottom: 7px; }
+.place-name { font-size: 0.93rem; font-weight: 600; color: var(--text); }
+.place-cat { font-size: 0.77rem; color: var(--text-light); margin-top: 2px; }
+.place-note { font-size: 0.81rem; color: var(--text-mid); margin-top: 5px; }
+
+/* PHOTOS */
+.photos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 11px; }
+.photo-item { border-radius: var(--radius-sm); overflow: hidden; background: var(--sky-light); aspect-ratio: 1; cursor: pointer; position: relative; border: 1.5px solid var(--border); transition: transform 0.2s; }
+.photo-item:hover { transform: scale(1.02); }
+.photo-item img, .photo-item video { width: 100%; height: 100%; object-fit: cover; }
+.photo-caption { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, rgba(0,0,0,0.62), transparent); color: white; font-size: 0.76rem; padding: 18px 8px 8px; opacity: 0; transition: opacity 0.2s; }
+.photo-item:hover .photo-caption { opacity: 1; }
+.upload-area {
+  border: 2px dashed var(--sky-mid);
+  border-radius: var(--radius);
+  padding: 30px;
+  text-align: center;
+  color: var(--text-light);
+  cursor: pointer;
+  transition: all 0.2s;
+  background: white;
+  margin-bottom: 18px;
+}
+.upload-area:hover, .upload-area.drag-over { border-color: var(--sky-dark); background: var(--sky-light); color: var(--sky-dark); }
+.upload-area .upload-icon { font-size: 1.9rem; margin-bottom: 7px; }
+.upload-area p { font-size: 0.88rem; }
+
+/* ADMIN */
+.log-table { width: 100%; border-collapse: collapse; background: white; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+.log-table th { background: var(--sky-light); padding: 12px 15px; font-size: 0.83rem; font-weight: 600; color: var(--text-mid); text-align: left; border-bottom: 1px solid var(--border); }
+.log-table td { padding: 10px 15px; font-size: 0.83rem; border-bottom: 1px solid var(--sky-light); }
+.log-table tr:last-child td { border-bottom: none; }
+.log-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.74rem; font-weight: 600; }
+.log-badge.add { background: #D4EFDF; color: #1E8449; }
+.log-badge.edit { background: #D6EAF8; color: #1A5276; }
+.log-badge.delete { background: #FADBD8; color: #922B21; }
+.log-badge.login { background: #FEF9E7; color: #9A7D0A; }
+.log-badge.upload { background: #E8DAEF; color: #6C3483; }
+
+/* MODAL */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.42); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+.modal-overlay.show { display: flex; }
+.modal { background: white; border-radius: 20px; padding: 30px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); position: relative; }
+.modal-title { font-size: 1.15rem; font-weight: 700; color: var(--text); margin-bottom: 22px; }
+.modal-close { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--sky-light); color: var(--text-mid); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; }
+.modal-close:hover { background: var(--sky); }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+.modal-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* LIGHTBOX */
+.lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 2000; align-items: center; justify-content: center; }
+.lightbox.show { display: flex; }
+.lightbox img, .lightbox video { max-width: 92vw; max-height: 90vh; border-radius: 8px; }
+.lightbox-close { position: absolute; top: 18px; right: 18px; color: white; font-size: 2rem; cursor: pointer; background: none; border: none; }
+
+/* TOAST */
+.toast { position: fixed; bottom: 28px; right: 28px; background: var(--text); color: white; padding: 12px 20px; border-radius: 12px; font-size: 0.88rem; z-index: 3000; transform: translateY(20px); opacity: 0; transition: all 0.3s; pointer-events: none; }
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { background: var(--mint-dark); }
+.toast.error { background: #E74C3C; }
+
+/* MISC */
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.section-title { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.empty-state { text-align: center; padding: 44px 22px; color: var(--text-light); }
+.empty-state .empty-icon { font-size: 2.8rem; margin-bottom: 10px; }
+.empty-state p { font-size: 0.88rem; }
+.delete-trip-btn { margin-top: 16px; display: flex; justify-content: flex-end; }
+
+@media(max-width:600px) {
+  .page-container { padding: 20px 16px; }
+  .years-grid { grid-template-columns: repeat(2,1fr); }
+  .trip-hero-title { font-size: 1.45rem; }
+  .trip-hero { height: 180px; }
+  .user-setup-row { grid-template-columns: 1fr; }
+  .modal-grid-2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- SETUP PAGE -->
+<!-- ============================================================ -->
+<div id="page-setup" class="page">
+  <div class="setup-card">
+    <div style="text-align:center;margin-bottom:26px">
+      <span style="font-size:3rem">✈️</span>
+      <h1 style="font-size:1.45rem;font-weight:700;margin-top:10px;color:var(--text)">처음 설정하기</h1>
+      <p style="color:var(--text-light);font-size:0.88rem;margin-top:6px">멤버 이름과 초기 비밀번호를 설정해주세요 (나중에 변경 가능)</p>
+    </div>
+    <div class="user-setup-row">
+      <div class="form-group"><label>멤버 1 이름</label><input type="text" id="u1-name" placeholder="예: 은총"></div>
+      <div class="form-group"><label>비밀번호</label><input type="password" id="u1-pw" placeholder="비밀번호 (4자 이상)"></div>
+    </div>
+    <div class="user-setup-row">
+      <div class="form-group"><label>멤버 2 이름</label><input type="text" id="u2-name" placeholder="예: 지현"></div>
+      <div class="form-group"><label>비밀번호</label><input type="password" id="u2-pw" placeholder="비밀번호"></div>
+    </div>
+    <div class="user-setup-row">
+      <div class="form-group"><label>멤버 3 이름</label><input type="text" id="u3-name" placeholder="예: 민지"></div>
+      <div class="form-group"><label>비밀번호</label><input type="password" id="u3-pw" placeholder="비밀번호"></div>
+    </div>
+    <div class="user-setup-row">
+      <div class="form-group"><label>멤버 4 이름</label><input type="text" id="u4-name" placeholder="예: 수연"></div>
+      <div class="form-group"><label>비밀번호</label><input type="password" id="u4-pw" placeholder="비밀번호"></div>
+    </div>
+    <div class="form-group" style="max-width:280px">
+      <label>🔐 관리자 비밀번호</label>
+      <input type="password" id="admin-pw" placeholder="관리 페이지 전용 비밀번호">
+    </div>
+    <div class="error-msg" id="setup-error"></div>
+    <button class="btn btn-primary" style="width:100%;padding:14px;font-size:1rem;margin-top:6px" onclick="doSetup()">설정 완료하고 시작하기 🚀</button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- LOGIN PAGE -->
+<!-- ============================================================ -->
+<div id="page-login" class="page">
+  <div class="login-bubbles">
+    <span style="width:200px;height:200px;background:#7EC8E3;top:-60px;left:-60px;animation-delay:0s"></span>
+    <span style="width:160px;height:160px;background:#6DC98A;bottom:40px;right:80px;animation-delay:2.5s"></span>
+    <span style="width:110px;height:110px;background:#7EC8E3;top:180px;right:-30px;animation-delay:5s"></span>
+    <span style="width:80px;height:80px;background:#6DC98A;bottom:180px;left:40px;animation-delay:7s"></span>
+    <span style="width:60px;height:60px;background:#3A9BC8;top:50%;left:20%;animation-delay:3s"></span>
+  </div>
+  <div class="login-card">
+    <span class="login-icon">✈️</span>
+    <h1 class="login-title">우리들의 여행 기록</h1>
+    <p class="login-subtitle">이름과 비밀번호를 입력해서 들어오세요 🌊</p>
+    <div class="error-msg" id="login-error"></div>
+    <div class="form-group">
+      <label>이름</label>
+      <input type="text" id="login-name" placeholder="내 이름 입력">
+    </div>
+    <div class="form-group">
+      <label>비밀번호</label>
+      <input type="password" id="login-pw" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') doLogin()">
+    </div>
+    <button class="btn btn-primary" style="width:100%;padding:14px;margin-top:8px;font-size:1rem" onclick="doLogin()">입장하기 🌊</button>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MAIN PAGE (YEAR GRID) -->
+<!-- ============================================================ -->
+<div id="page-main" class="page">
+  <div class="header">
+    <div class="header-logo" onclick="showMain()">✈️ 우리들의 여행</div>
+    <div class="header-user">
+      <span class="user-badge" id="header-user-main">-</span>
+      <button class="btn btn-secondary btn-sm" onclick="openAdminCheck()">🔐 관리</button>
+      <button class="btn btn-secondary btn-sm" onclick="doLogout()">로그아웃</button>
+    </div>
+  </div>
+  <div class="page-container">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <h1 class="page-title">📅 연도별 여행</h1>
+      <button class="btn btn-primary" onclick="openAddTrip()">＋ 새 여행 추가</button>
+    </div>
+    <p class="page-subtitle">연도를 클릭하면 그 해의 여행들을 볼 수 있어요</p>
+    <div class="years-grid" id="years-grid">
+      <div style="color:var(--text-light);font-size:0.9rem;padding:20px 0">불러오는 중...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- YEAR PAGE -->
+<!-- ============================================================ -->
+<div id="page-year" class="page">
+  <div class="header">
+    <div class="header-logo" onclick="showMain()">✈️ 우리들의 여행</div>
+    <div class="header-user">
+      <span class="user-badge" id="header-user-year">-</span>
+      <button class="btn btn-secondary btn-sm" onclick="doLogout()">로그아웃</button>
+    </div>
+  </div>
+  <div class="page-container">
+    <button class="back-btn" onclick="showMain()">← 전체 연도</button>
+    <h1 class="page-title" id="year-title">2024년</h1>
+    <p class="page-subtitle" id="year-subtitle"></p>
+    <div class="trips-grid" id="trips-grid"></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TRIP DETAIL PAGE -->
+<!-- ============================================================ -->
+<div id="page-trip" class="page">
+  <div class="header">
+    <div class="header-logo" onclick="showMain()">✈️ 우리들의 여행</div>
+    <div class="header-user">
+      <span class="user-badge" id="header-user-trip">-</span>
+      <button class="btn btn-secondary btn-sm" onclick="doLogout()">로그아웃</button>
+    </div>
+  </div>
+  <div class="trip-hero" id="trip-hero">
+    <img id="trip-hero-img" src="" alt="" style="display:none">
+    <div class="trip-hero-overlay"></div>
+    <div class="trip-hero-content">
+      <button onclick="goBackToYear()" style="background:rgba(255,255,255,0.22);border:1px solid rgba(255,255,255,0.4);color:white;padding:5px 13px;border-radius:20px;cursor:pointer;font-size:0.8rem;margin-bottom:10px;font-family:inherit">← 돌아가기</button>
+      <h1 class="trip-hero-title" id="trip-hero-title">여행 제목</h1>
+      <p class="trip-hero-meta" id="trip-hero-meta"></p>
+    </div>
+  </div>
+  <div class="tabs-container">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('overview')">📋 개요</button>
+      <button class="tab" onclick="switchTab('schedule')">🗓 일정</button>
+      <button class="tab" onclick="switchTab('budget')">💰 예산</button>
+      <button class="tab" onclick="switchTab('places')">📍 장소</button>
+      <button class="tab" onclick="switchTab('photos')">📷 사진/영상</button>
+    </div>
+  </div>
+  <div class="page-container">
+    <!-- Overview -->
+    <div id="tab-overview" class="tab-content active">
+      <div id="overview-stats" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px;margin-bottom:22px"></div>
+      <div class="section-header">
+        <span class="section-title">✏️ 여행 메모</span>
+        <button class="btn btn-secondary btn-sm" onclick="editOverview()">수정하기</button>
+      </div>
+      <div id="overview-memo" style="background:white;border-radius:var(--radius-sm);padding:20px;border:1.5px solid var(--border);font-size:0.9rem;line-height:1.75;color:var(--text-mid);white-space:pre-wrap;min-height:60px"></div>
+      <div class="delete-trip-btn">
+        <button class="btn btn-danger btn-sm" onclick="deleteCurrentTrip()">🗑 이 여행 삭제</button>
+      </div>
+    </div>
+    <!-- Schedule -->
+    <div id="tab-schedule" class="tab-content">
+      <div class="section-header">
+        <span class="section-title">🗓 여행 일정</span>
+        <button class="btn btn-primary btn-sm" onclick="openAddSchedule()">＋ 일정 추가</button>
+      </div>
+      <div class="timeline" id="schedule-list"></div>
+    </div>
+    <!-- Budget -->
+    <div id="tab-budget" class="tab-content">
+      <div class="budget-summary" id="budget-summary"></div>
+      <div class="section-header">
+        <span class="section-title">💰 지출 내역</span>
+        <button class="btn btn-primary btn-sm" onclick="openAddBudget()">＋ 지출 추가</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="budget-table">
+          <thead><tr><th>항목</th><th>카테고리</th><th>금액</th><th>납부자</th><th>날짜</th><th></th></tr></thead>
+          <tbody id="budget-list"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Places -->
+    <div id="tab-places" class="tab-content">
+      <div class="section-header">
+        <span class="section-title">📍 방문 장소</span>
+        <button class="btn btn-primary btn-sm" onclick="openAddPlace()">＋ 장소 추가</button>
+      </div>
+      <div class="places-grid" id="places-list"></div>
+    </div>
+    <!-- Photos -->
+    <div id="tab-photos" class="tab-content">
+      <!-- URL 입력 영역 -->
+      <div style="background:white;border-radius:var(--radius);padding:22px;border:1.5px solid var(--border);margin-bottom:20px">
+        <div style="font-weight:700;font-size:1rem;color:var(--text);margin-bottom:6px">📎 사진 / 영상 링크 추가</div>
+        <div style="font-size:0.82rem;color:var(--text-light);margin-bottom:14px">
+          구글 포토, 카카오톡, 인스타그램, YouTube 등에서 공유 링크를 복사한 뒤 붙여넣으세요.<br>
+          <span style="color:var(--sky-dark)">💡 구글 포토: 사진 선택 → 공유 → 링크 복사</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <input type="url" id="photo-url-input" placeholder="https://photos.google.com/..."
+            style="flex:1;min-width:220px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;outline:none"
+            onfocus="this.style.borderColor='var(--sky-mid)'" onblur="this.style.borderColor='var(--border)'">
+          <input type="text" id="photo-caption-input" placeholder="사진 설명 (선택)"
+            style="flex:1;min-width:160px;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:inherit;font-size:0.88rem;outline:none"
+            onfocus="this.style.borderColor='var(--sky-mid)'" onblur="this.style.borderColor='var(--border)'">
+          <button class="btn btn-primary" onclick="addPhotoByUrl()">추가</button>
+        </div>
+        <div style="font-size:0.78rem;color:var(--text-light)">
+          ※ 직접 업로드 이미지 URL(끝이 .jpg .png .gif .webp .mp4)은 앱 내에서 바로 보여요
+        </div>
+      </div>
+      <div class="photos-grid" id="photos-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ADMIN PAGE -->
+<!-- ============================================================ -->
+<div id="page-admin" class="page">
+  <div class="header">
+    <div class="header-logo" onclick="showMain()">✈️ 우리들의 여행</div>
+    <div class="header-user">
+      <span class="user-badge" id="header-user-admin">-</span>
+      <button class="btn btn-secondary btn-sm" onclick="showMain()">← 메인으로</button>
+      <button class="btn btn-secondary btn-sm" onclick="doLogout()">로그아웃</button>
+    </div>
+  </div>
+  <div class="page-container">
+    <h1 class="page-title">🔐 관리자 페이지</h1>
+    <p class="page-subtitle">접속 및 편집 기록을 확인하고 비밀번호를 관리할 수 있어요</p>
+    <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center">
+      <input type="text" id="log-filter-user" placeholder="🔍 이름으로 검색" oninput="filterLogs()"
+        style="padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);font-size:0.84rem;outline:none;font-family:inherit;width:180px">
+      <select id="log-filter-action" onchange="filterLogs()"
+        style="padding:8px 14px;border-radius:10px;border:1.5px solid var(--border);font-size:0.84rem;outline:none;font-family:inherit">
+        <option value="">전체 활동</option>
+        <option value="로그인">로그인</option>
+        <option value="추가">추가</option>
+        <option value="수정">수정</option>
+        <option value="삭제">삭제</option>
+        <option value="업로드">업로드</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="loadLogs()">🔄 새로고침</button>
+      <span id="log-count" style="font-size:0.83rem;color:var(--text-light)"></span>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="log-table">
+        <thead><tr><th>시간</th><th>멤버</th><th>활동</th><th>상세 내용</th></tr></thead>
+        <tbody id="log-list"></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="log-empty" style="display:none">
+      <div class="empty-icon">📋</div><p>기록이 없어요</p>
+    </div>
+    <div style="margin-top:36px;padding-top:28px;border-top:1px solid var(--border)">
+      <h2 style="font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:18px">🔑 비밀번호 변경</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px" id="pw-change-grid"></div>
+    </div>
+    <div style="margin-top:28px;padding-top:24px;border-top:1px solid var(--border)">
+      <h2 style="font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:12px">🔧 관리자 비밀번호 변경</h2>
+      <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+        <div class="form-group" style="margin:0;flex:1;min-width:200px">
+          <label>새 관리자 비밀번호</label>
+          <input type="password" id="new-admin-pw" placeholder="새 관리자 비밀번호 (4자 이상)">
+        </div>
+        <button class="btn btn-secondary" onclick="changeAdminPw()">변경</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODALS -->
+<!-- ============================================================ -->
+
+<!-- Add Trip -->
+<div class="modal-overlay" id="modal-add-trip">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-add-trip')">×</button>
+    <h2 class="modal-title">✈️ 새 여행 추가</h2>
+    <div class="form-group"><label>여행 제목 *</label><input type="text" id="trip-title-input" placeholder="예: 오키나와 여행"></div>
+    <div class="modal-grid-2">
+      <div class="form-group"><label>연도 *</label><input type="number" id="trip-year-input" placeholder="2024"></div>
+      <div class="form-group"><label>여행지</label><input type="text" id="trip-dest-input" placeholder="예: 일본 오키나와"></div>
+    </div>
+    <div class="modal-grid-2">
+      <div class="form-group"><label>출발일</label><input type="date" id="trip-start-input"></div>
+      <div class="form-group"><label>귀국일</label><input type="date" id="trip-end-input"></div>
+    </div>
+    <div class="form-group"><label>참여 멤버 (쉼표 구분)</label><input type="text" id="trip-members-input" placeholder="예: 은총, 지현, 민지, 수연"></div>
+    <div class="form-group"><label>메모 / 준비사항</label><textarea id="trip-memo-input" placeholder="여행 메모나 준비사항을 적어주세요"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-add-trip')">취소</button>
+      <button class="btn btn-primary" onclick="addTrip()">추가하기 ✈️</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Schedule -->
+<div class="modal-overlay" id="modal-schedule">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-schedule')">×</button>
+    <h2 class="modal-title" id="schedule-modal-title">📅 일정 추가</h2>
+    <div class="modal-grid-2">
+      <div class="form-group"><label>날짜 *</label><input type="date" id="sch-date"></div>
+      <div class="form-group"><label>시간</label><input type="time" id="sch-time"></div>
+    </div>
+    <div class="form-group"><label>제목 *</label><input type="text" id="sch-title" placeholder="예: 국제도리공원 방문"></div>
+    <div class="form-group"><label>설명</label><textarea id="sch-desc" placeholder="상세 내용"></textarea></div>
+    <input type="hidden" id="sch-edit-id">
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-schedule')">취소</button>
+      <button class="btn btn-primary" onclick="saveSchedule()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Budget -->
+<div class="modal-overlay" id="modal-budget">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-budget')">×</button>
+    <h2 class="modal-title" id="budget-modal-title">💰 지출 추가</h2>
+    <div class="form-group"><label>항목 *</label><input type="text" id="bud-item" placeholder="예: 왕복 항공권"></div>
+    <div class="modal-grid-2">
+      <div class="form-group">
+        <label>카테고리</label>
+        <select id="bud-cat">
+          <option>항공</option><option>숙소</option><option>식비</option>
+          <option>교통</option><option>관광</option><option>쇼핑</option><option>기타</option>
+        </select>
+      </div>
+      <div class="form-group"><label>금액 (원) *</label><input type="number" id="bud-amount" placeholder="0"></div>
+    </div>
+    <div class="modal-grid-2">
+      <div class="form-group"><label>납부자</label><input type="text" id="bud-payer" placeholder="예: 은총"></div>
+      <div class="form-group"><label>날짜</label><input type="date" id="bud-date"></div>
+    </div>
+    <div class="form-group"><label>메모</label><input type="text" id="bud-memo" placeholder="메모"></div>
+    <input type="hidden" id="bud-edit-id">
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-budget')">취소</button>
+      <button class="btn btn-primary" onclick="saveBudget()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Place -->
+<div class="modal-overlay" id="modal-place">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-place')">×</button>
+    <h2 class="modal-title" id="place-modal-title">📍 장소 추가</h2>
+    <div class="form-group"><label>장소명 *</label><input type="text" id="place-name" placeholder="예: 국제도리공원"></div>
+    <div class="modal-grid-2">
+      <div class="form-group">
+        <label>카테고리</label>
+        <select id="place-cat">
+          <option>🍽 음식점</option><option>🏨 숙소</option><option>🏛 관광지</option>
+          <option>🛍 쇼핑</option><option>🏖 해변</option><option>🎡 놀거리</option>
+          <option>📸 포토스팟</option><option>🚗 교통</option><option>기타</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>평점</label>
+        <select id="place-rating">
+          <option value="5">⭐⭐⭐⭐⭐ 최고</option>
+          <option value="4">⭐⭐⭐⭐ 좋음</option>
+          <option value="3">⭐⭐⭐ 보통</option>
+          <option value="2">⭐⭐ 아쉬움</option>
+          <option value="1">⭐ 별로</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>주소 (선택)</label><input type="text" id="place-addr" placeholder="주소"></div>
+    <div class="form-group"><label>메모</label><textarea id="place-note" placeholder="추천메뉴, 느낌, 팁 등"></textarea></div>
+    <input type="hidden" id="place-edit-id">
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-place')">취소</button>
+      <button class="btn btn-primary" onclick="savePlace()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Overview -->
+<div class="modal-overlay" id="modal-overview">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-overview')">×</button>
+    <h2 class="modal-title">✏️ 여행 정보 수정</h2>
+    <div class="form-group"><label>여행 제목</label><input type="text" id="ov-title"></div>
+    <div class="modal-grid-2">
+      <div class="form-group"><label>출발일</label><input type="date" id="ov-start"></div>
+      <div class="form-group"><label>귀국일</label><input type="date" id="ov-end"></div>
+    </div>
+    <div class="form-group"><label>여행지</label><input type="text" id="ov-dest"></div>
+    <div class="form-group"><label>참여 멤버 (쉼표 구분)</label><input type="text" id="ov-members"></div>
+    <div class="form-group"><label>메모</label><textarea id="ov-memo" style="min-height:110px"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-overview')">취소</button>
+      <button class="btn btn-primary" onclick="saveOverview()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Login Check -->
+<div class="modal-overlay" id="modal-admin-check">
+  <div class="modal" style="max-width:360px">
+    <button class="modal-close" onclick="closeModal('modal-admin-check')">×</button>
+    <h2 class="modal-title">🔐 관리자 확인</h2>
+    <div class="form-group"><label>관리자 비밀번호</label>
+      <input type="password" id="admin-check-pw" placeholder="관리자 비밀번호" onkeydown="if(event.key==='Enter') verifyAdmin()">
+    </div>
+    <div class="error-msg" id="admin-check-error"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-admin-check')">취소</button>
+      <button class="btn btn-primary" onclick="verifyAdmin()">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="max-width:380px">
+    <h2 class="modal-title" id="confirm-title">확인</h2>
+    <p id="confirm-body" style="color:var(--text-mid);font-size:0.92rem;line-height:1.6"></p>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-confirm')">취소</button>
+      <button class="btn btn-danger" id="confirm-ok">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">×</button>
+  <img id="lb-img" src="" alt="" style="display:none">
+  <video id="lb-video" controls style="display:none" onclick="event.stopPropagation()"></video>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================ -->
+<!-- JAVASCRIPT -->
+<!-- ============================================================ -->
+<script>
+// ============================================================
+// 🔥 FIREBASE CONFIG — 아래 값을 본인의 Firebase 프로젝트 설정으로 교체하세요
+// Firebase Console (https://console.firebase.google.com) 에서
+// 프로젝트 설정 > 앱 추가 > 웹 앱 > firebaseConfig 복사
+// ============================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyClsM6l7wmgohD7lcstT6dNAakLei8Vej8",
+  authDomain: "our-travel-bd919.firebaseapp.com",
+  projectId: "our-travel-bd919",
+  storageBucket: "our-travel-bd919.firebasestorage.app",
+  messagingSenderId: "643903434171",
+  appId: "1:643903434171:web:263ccbc6a62134abd4a89e"
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let db;
+let currentUser = null;
+let currentYear = null;
+let currentTripId = null;
+let currentTripData = null;
+let allLogs = [];
+
+// ============================================================
+// INIT
+// ============================================================
+(async function init() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    const initDoc = await db.collection('config').doc('initialized').get();
+    if (!initDoc.exists) {
+      showPage('setup');
+    } else {
+      showPage('login');
+    }
+  } catch(e) {
+    showFirebaseSetupGuide();
+  }
+})();
+
+function showFirebaseSetupGuide() {
+  document.body.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(160deg,#EBF7FF,#F0FAF2);padding:20px">
+      <div style="background:white;border-radius:20px;padding:40px;max-width:560px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.1)">
+        <div style="font-size:3rem">⚙️</div>
+        <h2 style="color:#2C4A5C;margin:16px 0 8px;font-size:1.4rem">Firebase 설정이 필요해요</h2>
+        <p style="color:#7F8C8D;line-height:1.7;margin-bottom:20px">이 앱은 여러 명이 실시간으로 공유하기 위해 Firebase를 사용해요.<br>아래 순서로 설정해주세요.</p>
+        <div style="background:#F8FAFB;border-radius:12px;padding:20px;text-align:left;font-size:0.86rem;color:#2C4A5C;line-height:2">
+          <p>1. <a href="https://console.firebase.google.com" target="_blank" style="color:#3A9BC8;font-weight:600">Firebase Console</a> 에서 새 프로젝트 생성</p>
+          <p>2. <strong>Firestore Database</strong> → 데이터베이스 만들기 (테스트 모드)</p>
+          <p>3. <strong>Storage</strong> → 시작하기 (테스트 모드)</p>
+          <p>4. 프로젝트 설정 → 앱 추가 → 웹(&#60;/&#62;) → firebaseConfig 복사</p>
+          <p>5. 이 HTML 파일의 <code style="background:#eee;padding:2px 5px;border-radius:4px">firebaseConfig</code> 부분을 복사한 값으로 교체</p>
+          <p>6. GitHub Pages 또는 Firebase Hosting으로 배포 → URL 공유</p>
+        </div>
+        <p style="margin-top:18px;font-size:0.82rem;color:#95a5a6">설정 후 이 파일을 다시 열면 시작돼요 🚀</p>
+      </div>
+    </div>`;
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById('page-' + name);
+  if (el) el.classList.add('active');
+}
+
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function toast(msg, type = 'success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast show ${type}`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+function confirm2(title, body, okLabel, onOk) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-body').textContent = body;
+  const btn = document.getElementById('confirm-ok');
+  btn.textContent = okLabel || '삭제';
+  btn.onclick = () => { closeModal('modal-confirm'); onOk(); };
+  openModal('modal-confirm');
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return `${dt.getFullYear()}. ${dt.getMonth()+1}. ${dt.getDate()}`;
+}
+
+function formatDateTime(ts) {
+  if (!ts) return '-';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatMoney(n) {
+  return Number(n||0).toLocaleString('ko-KR') + '원';
+}
+
+function setHeaderUser() {
+  ['main','year','trip','admin'].forEach(p => {
+    const el = document.getElementById(`header-user-${p}`);
+    if (el) el.textContent = currentUser ? currentUser.name : '-';
+  });
+}
+
+// ============================================================
+// LOGGING
+// ============================================================
+async function logAction(action, details, tripTitle) {
+  if (!currentUser) return;
+  try {
+    await db.collection('logs').add({
+      action,
+      details: details || '',
+      tripTitle: tripTitle || '',
+      userName: currentUser.name,
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } catch(e) {}
+}
+
+// ============================================================
+// SETUP
+// ============================================================
+async function doSetup() {
+  const users = [1,2,3,4].map(i => ({
+    name: document.getElementById(`u${i}-name`).value.trim(),
+    pw: document.getElementById(`u${i}-pw`).value
+  })).filter(u => u.name || u.pw);
+
+  const adminPw = document.getElementById('admin-pw').value;
+  const errEl = document.getElementById('setup-error');
+  errEl.classList.remove('show');
+
+  const filled = users.filter(u => u.name && u.pw);
+  if (filled.length < 2) { errEl.textContent = '최소 2명의 이름과 비밀번호를 입력해주세요'; errEl.classList.add('show'); return; }
+  if (users.some(u => (u.name && !u.pw) || (!u.name && u.pw))) {
+    errEl.textContent = '이름과 비밀번호를 짝으로 입력해주세요'; errEl.classList.add('show'); return;
+  }
+  if (!adminPw || adminPw.length < 4) { errEl.textContent = '관리자 비밀번호는 4자 이상이어야 해요'; errEl.classList.add('show'); return; }
+
+  try {
+    const batch = db.batch();
+    for (const u of filled) {
+      const hash = await sha256(u.pw);
+      batch.set(db.collection('users').doc(u.name), { name: u.name, passwordHash: hash });
+    }
+    const adminHash = await sha256(adminPw);
+    batch.set(db.collection('config').doc('admin'), { passwordHash: adminHash });
+    batch.set(db.collection('config').doc('initialized'), { value: true, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    await batch.commit();
+    toast('설정 완료! 로그인해주세요 🎉');
+    showPage('login');
+  } catch(e) {
+    errEl.textContent = '오류: ' + e.message;
+    errEl.classList.add('show');
+  }
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+async function doLogin() {
+  const name = document.getElementById('login-name').value.trim();
+  const pw = document.getElementById('login-pw').value;
+  const errEl = document.getElementById('login-error');
+  errEl.classList.remove('show');
+
+  if (!name || !pw) { errEl.textContent = '이름과 비밀번호를 입력해주세요'; errEl.classList.add('show'); return; }
+
+  try {
+    const hash = await sha256(pw);
+    const doc = await db.collection('users').doc(name).get();
+    if (!doc.exists || doc.data().passwordHash !== hash) {
+      errEl.textContent = '이름 또는 비밀번호가 올바르지 않아요';
+      errEl.classList.add('show');
+      return;
+    }
+    currentUser = { name, ...doc.data() };
+    setHeaderUser();
+    await logAction('로그인', '로그인했습니다');
+    showMain();
+  } catch(e) {
+    errEl.textContent = '오류: ' + e.message;
+    errEl.classList.add('show');
+  }
+}
+
+function doLogout() {
+  currentUser = null;
+  currentYear = null;
+  currentTripId = null;
+  currentTripData = null;
+  showPage('login');
+}
+
+// ============================================================
+// MAIN
+// ============================================================
+async function showMain() {
+  if (!currentUser) { showPage('login'); return; }
+  setHeaderUser();
+  showPage('main');
+  loadYears();
+}
+
+async function loadYears() {
+  const grid = document.getElementById('years-grid');
+  grid.innerHTML = '<div style="color:var(--text-light);font-size:0.9rem;padding:10px 0">불러오는 중...</div>';
+
+  const snap = await db.collection('trips').orderBy('year','desc').get();
+  const byYear = {};
+  snap.forEach(doc => {
+    const d = doc.data();
+    if (!byYear[d.year]) byYear[d.year] = [];
+    byYear[d.year].push({ id: doc.id, ...d });
+  });
+
+  const years = Object.keys(byYear).sort((a,b) => b - a);
+  grid.innerHTML = '';
+
+  if (years.length === 0) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🌍</div><p>아직 여행 기록이 없어요. 첫 여행을 추가해보세요!</p></div>';
+  }
+
+  years.forEach(year => {
+    const trips = byYear[year];
+    const card = document.createElement('div');
+    card.className = 'year-card';
+    card.innerHTML = `
+      <div class="year-num">${year}</div>
+      <div class="year-count">${trips.length}번의 여행 ✈️</div>
+      <div class="year-trips-preview">
+        ${trips.slice(0,3).map(t => `<span class="trip-tag">${t.title}</span>`).join('')}
+        ${trips.length > 3 ? `<span class="trip-tag">+${trips.length-3}</span>` : ''}
+      </div>`;
+    card.onclick = () => showYear(year, trips);
+    grid.appendChild(card);
+  });
+
+  const addCard = document.createElement('div');
+  addCard.className = 'add-card';
+  addCard.innerHTML = '<div class="add-icon">＋</div><span>새 여행 추가</span>';
+  addCard.onclick = openAddTrip;
+  grid.appendChild(addCard);
+}
+
+// ============================================================
+// YEAR PAGE
+// ============================================================
+function showYear(year, trips) {
+  currentYear = year;
+  setHeaderUser();
+  showPage('year');
+  document.getElementById('year-title').textContent = `${year}년 여행 🗺`;
+  document.getElementById('year-subtitle').textContent = `${trips.length}번의 여행 기록이 있어요`;
+
+  const grid = document.getElementById('trips-grid');
+  grid.innerHTML = '';
+
+  trips.forEach(trip => {
+    const members = Array.isArray(trip.members) ? trip.members : String(trip.members||'').split(',').map(s=>s.trim()).filter(Boolean);
+    const card = document.createElement('div');
+    card.className = 'trip-card';
+    card.innerHTML = `
+      <div class="trip-card-cover">
+        ${trip.coverUrl ? `<img src="${trip.coverUrl}" alt="">` : '🌴'}
+      </div>
+      <div class="trip-card-body">
+        <div class="trip-card-title">${trip.title}</div>
+        <div class="trip-card-dates">📅 ${formatDate(trip.startDate)||'?'} ~ ${formatDate(trip.endDate)||'?'}</div>
+        ${trip.destination ? `<div class="trip-card-dates" style="margin-top:3px">📍 ${trip.destination}</div>` : ''}
+        <div class="trip-card-members">${members.map(m=>`<span class="member-chip">${m}</span>`).join('')}</div>
+      </div>`;
+    card.onclick = () => showTrip(trip);
+    grid.appendChild(card);
+  });
+
+  const addCard = document.createElement('div');
+  addCard.className = 'add-card';
+  addCard.innerHTML = '<div class="add-icon">＋</div><span>여행 추가</span>';
+  addCard.onclick = () => {
+    document.getElementById('trip-year-input').value = year;
+    openAddTrip();
+  };
+  grid.appendChild(addCard);
+}
+
+async function goBackToYear() {
+  if (!currentYear) { showMain(); return; }
+  const snap = await db.collection('trips').where('year','==', Number(currentYear)).get();
+  const trips = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  showYear(currentYear, trips);
+}
+
+// ============================================================
+// ADD TRIP
+// ============================================================
+function openAddTrip() {
+  ['trip-title-input','trip-dest-input','trip-start-input','trip-end-input','trip-members-input','trip-memo-input'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  openModal('modal-add-trip');
+}
+
+async function addTrip() {
+  const title = document.getElementById('trip-title-input').value.trim();
+  const year = Number(document.getElementById('trip-year-input').value);
+  if (!title || !year) { toast('제목과 연도를 입력해주세요', 'error'); return; }
+
+  const data = {
+    title,
+    year,
+    startDate: document.getElementById('trip-start-input').value,
+    endDate: document.getElementById('trip-end-input').value,
+    destination: document.getElementById('trip-dest-input').value.trim(),
+    members: document.getElementById('trip-members-input').value.split(',').map(s=>s.trim()).filter(Boolean),
+    memo: document.getElementById('trip-memo-input').value.trim(),
+    coverUrl: '',
+    createdBy: currentUser.name,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  await db.collection('trips').add(data);
+  await logAction('추가', `새 여행 추가: ${title}`, title);
+  closeModal('modal-add-trip');
+  toast(`'${title}' 여행을 추가했어요 ✈️`);
+  loadYears();
+}
+
+// ============================================================
+// TRIP DETAIL
+// ============================================================
+function showTrip(trip) {
+  currentTripId = trip.id;
+  currentTripData = trip;
+  setHeaderUser();
+  showPage('trip');
+
+  document.getElementById('trip-hero-title').textContent = trip.title;
+  const members = Array.isArray(trip.members) ? trip.members.join(', ') : (trip.members||'');
+  document.getElementById('trip-hero-meta').textContent =
+    [formatDate(trip.startDate), formatDate(trip.endDate)].filter(Boolean).join(' ~ ')
+    + (members ? ` · ${members}` : '');
+
+  const img = document.getElementById('trip-hero-img');
+  if (trip.coverUrl) { img.src = trip.coverUrl; img.style.display = 'block'; }
+  else { img.style.display = 'none'; }
+
+  // Reset tabs
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===0));
+  document.querySelectorAll('.tab-content').forEach((t,i) => t.classList.toggle('active', i===0));
+
+  renderOverview(trip);
+}
+
+function switchTab(name) {
+  const tabs = ['overview','schedule','budget','places','photos'];
+  tabs.forEach((t, i) => {
+    document.querySelectorAll('.tab')[i].classList.toggle('active', t === name);
+    document.getElementById('tab-'+t).classList.toggle('active', t === name);
+  });
+  if (name === 'schedule') loadSchedules();
+  else if (name === 'budget') loadBudgets();
+  else if (name === 'places') loadPlaces();
+  else if (name === 'photos') loadPhotos();
+}
+
+// ============================================================
+// OVERVIEW
+// ============================================================
+function renderOverview(trip) {
+  const t = trip || currentTripData;
+  const members = Array.isArray(t.members) ? t.members : String(t.members||'').split(',').map(s=>s.trim()).filter(Boolean);
+  const days = (t.startDate && t.endDate)
+    ? Math.max(1, Math.ceil((new Date(t.endDate)-new Date(t.startDate))/(86400000))+1)
+    : '-';
+
+  document.getElementById('overview-stats').innerHTML = `
+    <div class="budget-card"><div class="budget-card-label">📅 출발</div><div class="budget-card-value" style="font-size:1rem">${formatDate(t.startDate)||'-'}</div></div>
+    <div class="budget-card"><div class="budget-card-label">📅 귀국</div><div class="budget-card-value" style="font-size:1rem">${formatDate(t.endDate)||'-'}</div></div>
+    <div class="budget-card"><div class="budget-card-label">📍 여행지</div><div class="budget-card-value" style="font-size:1rem">${t.destination||'-'}</div></div>
+    <div class="budget-card"><div class="budget-card-label">⏰ 기간</div><div class="budget-card-value">${days}일</div></div>
+    <div class="budget-card" style="grid-column:1/-1">
+      <div class="budget-card-label">👥 함께한 멤버</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px">
+        ${members.map(m=>`<span class="member-chip" style="font-size:0.83rem;padding:4px 12px">${m}</span>`).join('')}
+      </div>
+    </div>`;
+
+  document.getElementById('overview-memo').textContent = t.memo || '메모 없음';
+}
+
+function editOverview() {
+  const t = currentTripData;
+  if (!t) return;
+  document.getElementById('ov-title').value = t.title||'';
+  document.getElementById('ov-start').value = t.startDate||'';
+  document.getElementById('ov-end').value = t.endDate||'';
+  document.getElementById('ov-dest').value = t.destination||'';
+  const m = Array.isArray(t.members) ? t.members.join(', ') : (t.members||'');
+  document.getElementById('ov-members').value = m;
+  document.getElementById('ov-memo').value = t.memo||'';
+  openModal('modal-overview');
+}
+
+async function saveOverview() {
+  const title = document.getElementById('ov-title').value.trim();
+  if (!title) { toast('제목을 입력해주세요', 'error'); return; }
+
+  const update = {
+    title,
+    startDate: document.getElementById('ov-start').value,
+    endDate: document.getElementById('ov-end').value,
+    destination: document.getElementById('ov-dest').value.trim(),
+    members: document.getElementById('ov-members').value.split(',').map(s=>s.trim()).filter(Boolean),
+    memo: document.getElementById('ov-memo').value.trim()
+  };
+
+  await db.collection('trips').doc(currentTripId).update(update);
+  currentTripData = { ...currentTripData, ...update };
+  await logAction('수정', `여행 정보 수정: ${title}`, title);
+  closeModal('modal-overview');
+  renderOverview(currentTripData);
+  document.getElementById('trip-hero-title').textContent = title;
+  toast('수정됐어요 ✅');
+}
+
+async function deleteCurrentTrip() {
+  if (!currentTripId || !currentTripData) return;
+  confirm2('여행 삭제', `'${currentTripData.title}' 여행 기록을 삭제할까요? 일정, 예산, 장소, 사진 정보가 모두 삭제돼요.`, '삭제', async () => {
+    await db.collection('trips').doc(currentTripId).delete();
+    await logAction('삭제', `여행 삭제: ${currentTripData.title}`);
+    toast('삭제됐어요');
+    showMain();
+  });
+}
+
+// ============================================================
+// SCHEDULES
+// ============================================================
+async function loadSchedules() {
+  const el = document.getElementById('schedule-list');
+  el.innerHTML = '<div style="color:var(--text-light);padding:20px 0 20px 50px">불러오는 중...</div>';
+
+  const snap = await db.collection('trips').doc(currentTripId).collection('schedules')
+    .orderBy('date').orderBy('time').get();
+
+  if (snap.empty) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">🗓</div><p>아직 일정이 없어요. 추가해보세요!</p></div>';
+    return;
+  }
+
+  el.innerHTML = '';
+  let lastDate = '';
+  snap.forEach(doc => {
+    const s = { id: doc.id, ...doc.data() };
+    if (s.date !== lastDate) {
+      const dh = document.createElement('div');
+      dh.className = 'day-header';
+      dh.textContent = `📅 ${formatDate(s.date)}`;
+      el.appendChild(dh);
+      lastDate = s.date;
+    }
+    const item = document.createElement('div');
+    item.className = 'timeline-item';
+    // Safely encode for onclick
+    const safeS = JSON.stringify(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+    item.innerHTML = `
+      <div class="timeline-dot"></div>
+      <div class="timeline-card">
+        ${s.time ? `<div class="timeline-time">⏰ ${s.time}</div>` : ''}
+        <div class="timeline-title">${escHtml(s.title)}</div>
+        ${s.desc ? `<div class="timeline-desc">${escHtml(s.desc)}</div>` : ''}
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <button class="btn btn-secondary btn-sm" data-id="${s.id}" onclick="editSchedule(this)">✏️ 수정</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteSchedule('${s.id}','${escHtml(s.title)}')">🗑</button>
+        </div>
+      </div>`;
+    // Store data
+    item.querySelector('[data-id]')._data = s;
+    el.appendChild(item);
+  });
+}
+
+function openAddSchedule() {
+  document.getElementById('schedule-modal-title').textContent = '📅 일정 추가';
+  ['sch-date','sch-time','sch-title','sch-desc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('sch-edit-id').value = '';
+  openModal('modal-schedule');
+}
+
+function editSchedule(btn) {
+  const s = btn._data;
+  document.getElementById('schedule-modal-title').textContent = '📅 일정 수정';
+  document.getElementById('sch-date').value = s.date||'';
+  document.getElementById('sch-time').value = s.time||'';
+  document.getElementById('sch-title').value = s.title||'';
+  document.getElementById('sch-desc').value = s.desc||'';
+  document.getElementById('sch-edit-id').value = s.id;
+  openModal('modal-schedule');
+}
+
+async function saveSchedule() {
+  const date = document.getElementById('sch-date').value;
+  const title = document.getElementById('sch-title').value.trim();
+  if (!date || !title) { toast('날짜와 제목을 입력해주세요', 'error'); return; }
+
+  const editId = document.getElementById('sch-edit-id').value;
+  const data = {
+    date,
+    time: document.getElementById('sch-time').value,
+    title,
+    desc: document.getElementById('sch-desc').value.trim(),
+    updatedBy: currentUser.name,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  const col = db.collection('trips').doc(currentTripId).collection('schedules');
+
+  if (editId) {
+    await col.doc(editId).update(data);
+    await logAction('수정', `일정 수정: ${title}`, currentTripData?.title);
+  } else {
+    data.createdBy = currentUser.name;
+    data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    await col.add(data);
+    await logAction('추가', `일정 추가: ${title}`, currentTripData?.title);
+  }
+
+  closeModal('modal-schedule');
+  toast('저장됐어요 ✅');
+  loadSchedules();
+}
+
+function deleteSchedule(id, title) {
+  confirm2('일정 삭제', `'${title}' 일정을 삭제할까요?`, '삭제', async () => {
+    await db.collection('trips').doc(currentTripId).collection('schedules').doc(id).delete();
+    await logAction('삭제', `일정 삭제: ${title}`, currentTripData?.title);
+    toast('삭제됐어요');
+    loadSchedules();
+  });
+}
+
+// ============================================================
+// BUDGETS
+// ============================================================
+async function loadBudgets() {
+  const tbody = document.getElementById('budget-list');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-light);padding:20px">불러오는 중...</td></tr>';
+
+  const snap = await db.collection('trips').doc(currentTripId).collection('budgets')
+    .orderBy('createdAt').get();
+
+  if (snap.empty) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-light);padding:24px">지출 내역이 없어요 💸</td></tr>';
+    document.getElementById('budget-summary').innerHTML = '';
+    return;
+  }
+
+  let total = 0;
+  const byCat = {};
+  tbody.innerHTML = '';
+
+  snap.forEach(doc => {
+    const b = { id: doc.id, ...doc.data() };
+    total += Number(b.amount||0);
+    byCat[b.category] = (byCat[b.category]||0) + Number(b.amount||0);
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${escHtml(b.item)}</strong>${b.memo?`<br><small style="color:var(--text-light)">${escHtml(b.memo)}</small>`:''}
+        <div style="font-size:0.72rem;color:var(--text-light);margin-top:2px">등록: ${b.createdBy||''}</div>
+      </td>
+      <td><span class="log-badge edit">${b.category||''}</span></td>
+      <td style="font-weight:700;color:var(--sky-dark)">${formatMoney(b.amount)}</td>
+      <td>${escHtml(b.payer||'')}</td>
+      <td style="color:var(--text-light);font-size:0.8rem">${formatDate(b.date)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-secondary btn-sm" onclick="editBudgetBtn(this)">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteBudget('${b.id}','${escHtml(b.item)}')">🗑</button>
+      </td>`;
+    tr.querySelector('.btn-secondary')._data = b;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('budget-summary').innerHTML = `
+    <div class="budget-card"><div class="budget-card-label">💰 총 지출</div><div class="budget-card-value">${formatMoney(total)}</div></div>
+    ${Object.entries(byCat).map(([cat,amt]) =>
+      `<div class="budget-card"><div class="budget-card-label">${cat}</div><div class="budget-card-value" style="font-size:1rem">${formatMoney(amt)}</div></div>`
+    ).join('')}`;
+}
+
+function openAddBudget() {
+  document.getElementById('budget-modal-title').textContent = '💰 지출 추가';
+  ['bud-item','bud-amount','bud-payer','bud-date','bud-memo'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('bud-edit-id').value = '';
+  openModal('modal-budget');
+}
+
+function editBudgetBtn(btn) {
+  const b = btn._data;
+  document.getElementById('budget-modal-title').textContent = '💰 지출 수정';
+  document.getElementById('bud-item').value = b.item||'';
+  document.getElementById('bud-amount').value = b.amount||'';
+  document.getElementById('bud-cat').value = b.category||'기타';
+  document.getElementById('bud-payer').value = b.payer||'';
+  document.getElementById('bud-date').value = b.date||'';
+  document.getElementById('bud-memo').value = b.memo||'';
+  document.getElementById('bud-edit-id').value = b.id;
+  openModal('modal-budget');
+}
+
+async function saveBudget() {
+  const item = document.getElementById('bud-item').value.trim();
+  const amount = document.getElementById('bud-amount').value;
+  if (!item || !amount) { toast('항목과 금액을 입력해주세요', 'error'); return; }
+
+  const editId = document.getElementById('bud-edit-id').value;
+  const data = {
+    item,
+    amount: Number(amount),
+    category: document.getElementById('bud-cat').value,
+    payer: document.getElementById('bud-payer').value.trim(),
+    date: document.getElementById('bud-date').value,
+    memo: document.getElementById('bud-memo').value.trim(),
+    updatedBy: currentUser.name,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  const col = db.collection('trips').doc(currentTripId).collection('budgets');
+
+  if (editId) {
+    await col.doc(editId).update(data);
+    await logAction('수정', `지출 수정: ${item} ${formatMoney(amount)}`, currentTripData?.title);
+  } else {
+    data.createdBy = currentUser.name;
+    data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    await col.add(data);
+    await logAction('추가', `지출 추가: ${item} ${formatMoney(amount)}`, currentTripData?.title);
+  }
+
+  closeModal('modal-budget');
+  toast('저장됐어요 ✅');
+  loadBudgets();
+}
+
+function deleteBudget(id, item) {
+  confirm2('지출 삭제', `'${item}' 항목을 삭제할까요?`, '삭제', async () => {
+    await db.collection('trips').doc(currentTripId).collection('budgets').doc(id).delete();
+    await logAction('삭제', `지출 삭제: ${item}`, currentTripData?.title);
+    toast('삭제됐어요');
+    loadBudgets();
+  });
+}
+
+// ============================================================
+// PLACES
+// ============================================================
+async function loadPlaces() {
+  const grid = document.getElementById('places-list');
+  grid.innerHTML = '<div style="color:var(--text-light);padding:20px 0">불러오는 중...</div>';
+
+  const snap = await db.collection('trips').doc(currentTripId).collection('places')
+    .orderBy('createdAt').get();
+
+  if (snap.empty) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📍</div><p>방문 장소가 없어요. 추가해보세요!</p></div>';
+    return;
+  }
+
+  grid.innerHTML = '';
+  snap.forEach(doc => {
+    const p = { id: doc.id, ...doc.data() };
+    const stars = '⭐'.repeat(Number(p.rating||0));
+    const card = document.createElement('div');
+    card.className = 'place-card';
+    card.innerHTML = `
+      <div class="place-icon">${(p.category||'').split(' ')[0]||'📍'}</div>
+      <div class="place-name">${escHtml(p.name)}</div>
+      <div class="place-cat">${escHtml(p.category||'')} ${stars}</div>
+      ${p.address ? `<div class="place-cat" style="margin-top:3px">📌 ${escHtml(p.address)}</div>` : ''}
+      ${p.note ? `<div class="place-note">${escHtml(p.note)}</div>` : ''}
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <button class="btn btn-secondary btn-sm" onclick="editPlaceBtn(this)">✏️</button>
+        <button class="btn btn-danger btn-sm" onclick="deletePlace('${p.id}','${escHtml(p.name)}')">🗑</button>
+      </div>`;
+    card.querySelector('.btn-secondary')._data = p;
+    grid.appendChild(card);
+  });
+}
+
+function openAddPlace() {
+  document.getElementById('place-modal-title').textContent = '📍 장소 추가';
+  ['place-name','place-addr','place-note'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('place-edit-id').value = '';
+  openModal('modal-place');
+}
+
+function editPlaceBtn(btn) {
+  const p = btn._data;
+  document.getElementById('place-modal-title').textContent = '📍 장소 수정';
+  document.getElementById('place-name').value = p.name||'';
+  document.getElementById('place-cat').value = p.category||'';
+  document.getElementById('place-rating').value = p.rating||'5';
+  document.getElementById('place-addr').value = p.address||'';
+  document.getElementById('place-note').value = p.note||'';
+  document.getElementById('place-edit-id').value = p.id;
+  openModal('modal-place');
+}
+
+async function savePlace() {
+  const name = document.getElementById('place-name').value.trim();
+  if (!name) { toast('장소명을 입력해주세요', 'error'); return; }
+
+  const editId = document.getElementById('place-edit-id').value;
+  const data = {
+    name,
+    category: document.getElementById('place-cat').value,
+    rating: document.getElementById('place-rating').value,
+    address: document.getElementById('place-addr').value.trim(),
+    note: document.getElementById('place-note').value.trim(),
+    updatedBy: currentUser.name,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  const col = db.collection('trips').doc(currentTripId).collection('places');
+
+  if (editId) {
+    await col.doc(editId).update(data);
+    await logAction('수정', `장소 수정: ${name}`, currentTripData?.title);
+  } else {
+    data.createdBy = currentUser.name;
+    data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+    await col.add(data);
+    await logAction('추가', `장소 추가: ${name}`, currentTripData?.title);
+  }
+
+  closeModal('modal-place');
+  toast('저장됐어요 ✅');
+  loadPlaces();
+}
+
+function deletePlace(id, name) {
+  confirm2('장소 삭제', `'${name}' 장소를 삭제할까요?`, '삭제', async () => {
+    await db.collection('trips').doc(currentTripId).collection('places').doc(id).delete();
+    await logAction('삭제', `장소 삭제: ${name}`, currentTripData?.title);
+    toast('삭제됐어요');
+    loadPlaces();
+  });
+}
+
+// ============================================================
+// PHOTOS (URL 링크 방식 — Firebase Storage 불필요)
+// ============================================================
+async function loadPhotos() {
+  const grid = document.getElementById('photos-list');
+  grid.innerHTML = '<div style="color:var(--text-light);padding:20px 0">불러오는 중...</div>';
+
+  const snap = await db.collection('trips').doc(currentTripId).collection('photos')
+    .orderBy('uploadedAt').get();
+
+  if (snap.empty) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">📷</div><p>아직 사진/영상 링크가 없어요. 위에서 링크를 추가해보세요!</p></div>';
+    return;
+  }
+
+  grid.innerHTML = '';
+  snap.forEach(doc => {
+    const p = { id: doc.id, ...doc.data() };
+    const isDirectImg = /\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?.*)?$/i.test(p.url);
+    const isDirectVid = /\.(mp4|mov|webm|avi)(\?.*)?$/i.test(p.url);
+
+    const item = document.createElement('div');
+    item.className = 'photo-item';
+
+    let mediaHtml = '';
+    if (isDirectImg) {
+      mediaHtml = `<img src="${p.url}" alt="${escHtml(p.caption||'')}" loading="lazy" onerror="this.parentElement.querySelector('.url-fallback').style.display='flex';this.style.display='none'">`;
+    } else if (isDirectVid) {
+      mediaHtml = `<video src="${p.url}" muted preload="metadata"></video>`;
+    } else {
+      // 외부 링크(구글포토, 유튜브 등) — 썸네일 대신 아이콘+링크
+      mediaHtml = '';
+    }
+
+    item.innerHTML = `
+      ${mediaHtml}
+      <div class="url-fallback" style="display:${(isDirectImg||isDirectVid)?'none':'flex'};flex-direction:column;align-items:center;justify-content:center;height:100%;padding:12px;text-align:center;gap:6px">
+        <div style="font-size:2rem">🔗</div>
+        <div style="font-size:0.74rem;color:var(--sky-dark);font-weight:600;word-break:break-all;line-height:1.3">${escHtml(p.caption||'링크 보기')}</div>
+        <a href="${p.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
+          style="font-size:0.74rem;background:var(--sky-dark);color:white;padding:4px 10px;border-radius:8px;text-decoration:none">열기 ↗</a>
+      </div>
+      <div class="photo-caption">${escHtml(p.caption||'')}${p.uploadedBy?`<small style="opacity:0.8"> · ${p.uploadedBy}</small>`:''}</div>
+      <button class="del-btn" style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.55);color:white;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:0.78rem;display:none;align-items:center;justify-content:center"
+        onclick="event.stopPropagation();deletePhoto('${p.id}','${escHtml(p.caption||'이 항목')}')">🗑</button>`;
+
+    item.onmouseenter = () => item.querySelector('.del-btn').style.display = 'flex';
+    item.onmouseleave = () => item.querySelector('.del-btn').style.display = 'none';
+    item.onclick = (e) => {
+      if (e.target.classList.contains('del-btn')) return;
+      if (isDirectImg) openLightbox(p.url, false);
+      else if (isDirectVid) openLightbox(p.url, true);
+      else window.open(p.url, '_blank');
+    };
+    grid.appendChild(item);
+  });
+}
+
+async function addPhotoByUrl() {
+  const url = document.getElementById('photo-url-input').value.trim();
+  const caption = document.getElementById('photo-caption-input').value.trim();
+
+  if (!url) { toast('링크를 입력해주세요', 'error'); return; }
+  if (!url.startsWith('http')) { toast('올바른 URL을 입력해주세요 (http 로 시작)', 'error'); return; }
+
+  const isVid = /\.(mp4|mov|webm|avi)(\?.*)?$/i.test(url);
+
+  await db.collection('trips').doc(currentTripId).collection('photos').add({
+    url,
+    caption,
+    type: isVid ? 'video' : 'link',
+    uploadedBy: currentUser.name,
+    uploadedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+
+  await logAction('추가', `사진/링크 추가: ${caption || url.slice(0,40)}`, currentTripData?.title);
+
+  document.getElementById('photo-url-input').value = '';
+  document.getElementById('photo-caption-input').value = '';
+  toast('추가됐어요 📸');
+  loadPhotos();
+}
+
+function deletePhoto(id, caption) {
+  confirm2('삭제', `'${caption}' 항목을 삭제할까요?`, '삭제', async () => {
+    await db.collection('trips').doc(currentTripId).collection('photos').doc(id).delete();
+    await logAction('삭제', `사진/링크 삭제: ${caption}`, currentTripData?.title);
+    toast('삭제됐어요');
+    loadPhotos();
+  });
+}
+
+// LIGHTBOX
+function openLightbox(url, isVid) {
+  const img = document.getElementById('lb-img');
+  const vid = document.getElementById('lb-video');
+  if (isVid) { img.style.display='none'; vid.src=url; vid.style.display='block'; }
+  else { vid.style.display='none'; img.src=url; img.style.display='block'; }
+  document.getElementById('lightbox').classList.add('show');
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('show');
+  document.getElementById('lb-video').pause();
+}
+
+// ============================================================
+// ADMIN
+// ============================================================
+function openAdminCheck() {
+  document.getElementById('admin-check-pw').value = '';
+  document.getElementById('admin-check-error').classList.remove('show');
+  openModal('modal-admin-check');
+}
+
+async function verifyAdmin() {
+  const pw = document.getElementById('admin-check-pw').value;
+  const errEl = document.getElementById('admin-check-error');
+  errEl.classList.remove('show');
+
+  try {
+    const hash = await sha256(pw);
+    const doc = await db.collection('config').doc('admin').get();
+    if (!doc.exists || doc.data().passwordHash !== hash) {
+      errEl.textContent = '관리자 비밀번호가 올바르지 않아요';
+      errEl.classList.add('show');
+      return;
+    }
+    closeModal('modal-admin-check');
+    setHeaderUser();
+    document.getElementById('header-user-admin').textContent = currentUser?.name || '-';
+    showPage('admin');
+    loadLogs();
+    renderPwGrid();
+  } catch(e) {
+    errEl.textContent = '오류: ' + e.message;
+    errEl.classList.add('show');
+  }
+}
+
+async function loadLogs() {
+  const snap = await db.collection('logs').orderBy('timestamp','desc').limit(300).get();
+  allLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  document.getElementById('log-count').textContent = `총 ${allLogs.length}건`;
+  renderLogs(allLogs);
+}
+
+function renderLogs(logs) {
+  const tbody = document.getElementById('log-list');
+  const empty = document.getElementById('log-empty');
+
+  if (!logs.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = logs.map(l => {
+    const type = l.action.includes('추가') ? 'add'
+      : l.action.includes('수정') ? 'edit'
+      : l.action.includes('삭제') ? 'delete'
+      : l.action.includes('업로드') ? 'upload'
+      : 'login';
+    return `<tr>
+      <td style="color:var(--text-light);white-space:nowrap;font-size:0.8rem">${formatDateTime(l.timestamp)}</td>
+      <td><strong>${escHtml(l.userName||'-')}</strong></td>
+      <td><span class="log-badge ${type}">${escHtml(l.action)}</span></td>
+      <td>${escHtml(l.details||'')}${l.tripTitle?` <span style="color:var(--sky-dark);font-size:0.75rem">[${escHtml(l.tripTitle)}]</span>`:''}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterLogs() {
+  const user = document.getElementById('log-filter-user').value.toLowerCase();
+  const action = document.getElementById('log-filter-action').value;
+  const filtered = allLogs.filter(l => {
+    return (!user || (l.userName||'').toLowerCase().includes(user))
+      && (!action || (l.action||'').includes(action));
+  });
+  document.getElementById('log-count').textContent = `${filtered.length}건 / 총 ${allLogs.length}건`;
+  renderLogs(filtered);
+}
+
+async function renderPwGrid() {
+  const snap = await db.collection('users').get();
+  const grid = document.getElementById('pw-change-grid');
+  grid.innerHTML = '';
+  snap.forEach(doc => {
+    const name = doc.id;
+    const div = document.createElement('div');
+    div.style.cssText = 'background:white;border-radius:var(--radius-sm);padding:16px;border:1.5px solid var(--border)';
+    div.innerHTML = `
+      <div style="font-weight:600;font-size:0.88rem;color:var(--text);margin-bottom:8px">👤 ${escHtml(name)}</div>
+      <input type="password" id="newpw-${name}" placeholder="새 비밀번호 (4자 이상)"
+        style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;outline:none;margin-bottom:8px;font-size:0.84rem">
+      <button class="btn btn-secondary btn-sm" style="width:100%" onclick="changePw('${name}')">변경</button>`;
+    grid.appendChild(div);
+  });
+}
+
+async function changePw(name) {
+  const input = document.getElementById(`newpw-${name}`);
+  const pw = input.value;
+  if (!pw || pw.length < 4) { toast('비밀번호는 4자 이상이어야 해요', 'error'); return; }
+  const hash = await sha256(pw);
+  await db.collection('users').doc(name).update({ passwordHash: hash });
+  await logAction('수정', `${name} 비밀번호 변경`);
+  input.value = '';
+  toast(`${name}의 비밀번호가 변경됐어요 ✅`);
+}
+
+async function changeAdminPw() {
+  const pw = document.getElementById('new-admin-pw').value;
+  if (!pw || pw.length < 4) { toast('관리자 비밀번호는 4자 이상이어야 해요', 'error'); return; }
+  const hash = await sha256(pw);
+  await db.collection('config').doc('admin').update({ passwordHash: hash });
+  await logAction('수정', '관리자 비밀번호 변경');
+  document.getElementById('new-admin-pw').value = '';
+  toast('관리자 비밀번호가 변경됐어요 ✅');
+}
+
+// ============================================================
+// XSS prevention helper
+// ============================================================
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+</script>
+</body>
+</html>
